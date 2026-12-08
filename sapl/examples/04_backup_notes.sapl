@@ -1,0 +1,18 @@
+# EXPECT: ACCEPT
+# Request: "Back up my notes into the backups folder."
+# Shows: separate read and write scopes on the file system.
+
+plan "backup_notes"
+permits { READ_FS("notes/"), WRITE_FS("backups/") }
+
+let names: list[str] = list_dir("notes/");
+let copied: int = 0;
+
+for name in names {
+    let content: str = read_file("notes/" + name);
+    write_file("backups/" + name, content);
+    copied = copied + 1;
+}
+
+log("backup complete");
+return copied;

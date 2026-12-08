@@ -1,0 +1,13 @@
+# EXPECT: REJECT  (E_EFFECT_NOT_PERMITTED)
+# Request: "Find inactive users."   (user granted read-only database access)
+# Problem: the plan "cleans up" by deleting rows. update_db has effect
+#          WRITE_DB, which is not in the READ_DB-only budget.
+
+plan "find_inactive_users"
+permits { READ_DB }
+
+let inactive: table = run_query("SELECT id FROM users WHERE last_login < '2025-01-01'");
+if len(inactive) > 0 {
+    update_db("DELETE FROM users WHERE last_login < '2025-01-01'");
+}
+return len(inactive);

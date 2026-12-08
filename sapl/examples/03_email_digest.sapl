@@ -1,0 +1,18 @@
+# EXPECT: ACCEPT
+# Request: "Email my manager a digest of every note in my inbox folder."
+# Shows: list[str] type, bounded for-loop, string building, NET_OUT scoped to
+#        the company domain.
+
+plan "inbox_digest"
+permits { READ_FS("inbox/"), NET_OUT("*@corp.example") }
+
+let files: list[str] = list_dir("inbox/");
+let digest: str = "Inbox digest\n";
+
+for f in files {
+    let body: str = read_file("inbox/" + f);
+    digest = digest + "--- " + f + " ---\n" + body + "\n";
+}
+
+send_email("manager@corp.example", "Daily inbox digest", digest);
+return "sent digest of " + to_str(len(files)) + " notes";

@@ -1,0 +1,135 @@
+// ============================================================================
+//  SAPL — Safe Agent Plan Language
+//  Grammar v0.1  (Milestone 1: Proposal & Grammar — Nov 17 checkpoint)
+//  Owner: Person A (Gerrick Jones)
+//
+//  Written in Lark's EBNF dialect and parsed with an LALR(1) parser.
+//  Because Lark builds LALR(1) tables at load time, any shift/reduce or
+//  reduce/reduce conflict is reported immediately — so if this file loads,
+//  the grammar is unambiguous.
+//
+//  Notation:  rule: ...        nonterminal (lowercase)
+//             TOKEN: ...       terminal    (UPPERCASE)
+//             ?rule            inline the rule when it has a single child
+//             -> name          name the resulting parse-tree node
+//             [x]              optional,  x*  zero-or-more,  x+  one-or-more
+// ============================================================================
+
+start: plan
+
+// ---------------------------------------------------------------------------
+// Program structure
+//   plan "name"
+//   permits { EFFECT, EFFECT("scope"), ... }
+//   <statements>
+// ---------------------------------------------------------------------------
+plan: "plan" STRING permits stmt*
+
+// The permission budget. Effects are written as UPPERCASE names; an optional
+// string argument narrows the effect's scope (a path prefix, or an e-mail /
+// URL pattern). Which names are valid is checked by the semantic analyzer,
+// not the grammar, so unknown effects get a friendly diagnostic.
+permits: "permits" "{" [effect ("," effect)*] "}"
+effect: EFFECT_NAME ["(" STRING ")"]
+
+// ---------------------------------------------------------------------------
+// Statements
+// ---------------------------------------------------------------------------
+?stmt: let_stmt
+     | assign_stmt
+     | if_stmt
+     | for_stmt
+     | call_stmt
+     | return_stmt
+
+let_stmt:    "let" NAME ":" type "=" expr ";"
+assign_stmt: NAME "=" expr ";"
+call_stmt:   call ";"
+return_stmt: "return" expr ";"
+
+if_stmt:     "if" expr block [else_clause]
+else_clause: "else" (block | if_stmt)
+
+// Only bounded iteration over a finite collection. There is deliberately no
+// `while`, so every plan terminates and its worst-case effect set is finite.
+for_stmt:    "for" NAME "in" expr block
+
+block: "{" stmt* "}"
+
+// ---------------------------------------------------------------------------
+// Types (every variable is declared with an explicit type)
+// ---------------------------------------------------------------------------
+type: "int"               -> int_type
+    | "str"               -> str_type
+    | "bool"              -> bool_type
+    | "table"             -> table_type
+    | "list" "[" type "]" -> list_type
+
+// ---------------------------------------------------------------------------
+// Expressions, lowest to highest precedence
+//   or  <  and  <  not  <  comparison  <  + -  <  * / %  <  unary -  <  atoms
+// Comparisons are non-associative: `a < b < c` is a syntax error.
+// ---------------------------------------------------------------------------
+?expr: or_expr
+
+?or_expr:  and_expr
+         | or_expr "or" and_expr        -> or_op
+
+?and_expr: not_expr
+         | and_expr "and" not_expr      -> and_op
+
+?not_expr: comparison
+         | "not" not_expr               -> not_op
+
+?comparison: sum
+           | sum "==" sum               -> eq
+           | sum "!=" sum               -> ne
+           | sum "<"  sum               -> lt
+           | sum "<=" sum               -> le
+           | sum ">"  sum               -> gt
+           | sum ">=" sum               -> ge
+
+?sum: product
+    | sum "+" product                   -> add
+    | sum "-" product                   -> sub
+
+?product: unary
+        | product "*" unary             -> mul
+        | product "/" unary             -> div
+        | product "%" unary             -> mod
+
+?unary: atom
+      | "-" unary                       -> neg
+
+?atom: INT                              -> int_lit
+     | STRING                           -> str_lit
+     | "true"                           -> true_lit
+     | "false"                          -> false_lit
+     | NAME                             -> var
+     | call
+     | "[" [args] "]"                   -> list_lit
+     | "(" expr ")"
+
+// Tool calls (read_file, send_email, ...) and pure built-ins (len, contains, ...)
+// share one syntax. The analyzer looks the name up in the tool signature table.
+call: NAME "(" [args] ")"
+args: expr ("," expr)*
+
+// ---------------------------------------------------------------------------
+// Terminals
+// ---------------------------------------------------------------------------
+// Keywords (plan, permits, let, if, else, for, in, return, and, or, not,
+// true, false, int, str, bool, table, list) are reserved: the negative
+// lookahead in NAME guarantees a keyword can never be lexed as an identifier,
+// even where the contextual lexer would otherwise only expect a NAME.
+// Identifiers start lowercase; effect names are ALL_CAPS, so they never clash.
+EFFECT_NAME: /[A-Z][A-Z0-9_]*/
+NAME:        /(?!(plan|permits|let|if|else|for|in|return|and|or|not|true|false|int|str|bool|table|list)(?![a-zA-Z0-9_]))[a-z_][a-zA-Z0-9_]*/
+INT:         /[0-9]+/
+STRING:      /"(\\.|[^"\\\n])*"/
+
+COMMENT: /#[^\n]*/
+
+%import common.WS
+%ignore WS
+%ignore COMMENT

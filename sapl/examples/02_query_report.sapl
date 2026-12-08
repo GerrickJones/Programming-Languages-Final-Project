@@ -1,0 +1,15 @@
+# EXPECT: ACCEPT
+# Request: "How many orders over $1000 did we get? Just tell me, don't change anything."
+# Shows: read-only database access, table type, built-in len(), if/else.
+
+plan "count_big_orders"
+permits { READ_DB }
+
+let rows: table = run_query("SELECT id, total FROM orders WHERE total > 1000");
+let n: int = len(rows);
+
+if n == 0 {
+    return "No large orders yet.";
+} else {
+    return "Large orders: " + to_str(n);
+}

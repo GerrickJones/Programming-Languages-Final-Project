@@ -1,0 +1,4 @@
+# EXPECT: SYNTAX ERROR — every plan must declare a permission budget
+plan "no_budget"
+let x: str = read_file("a.txt");
+return x;

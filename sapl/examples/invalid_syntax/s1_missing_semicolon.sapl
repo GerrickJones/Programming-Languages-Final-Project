@@ -1,0 +1,5 @@
+# EXPECT: SYNTAX ERROR — missing ';' after the let statement
+plan "oops"
+permits { READ_FS }
+let x: str = read_file("a.txt")
+return x;

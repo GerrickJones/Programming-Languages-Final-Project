@@ -1,0 +1,9 @@
+# EXPECT: ACCEPT
+# Request: "Read the Q3 report and give me its contents."
+# Shows: minimal plan, scoped READ_FS budget, typed let, return.
+
+plan "read_q3_report"
+permits { READ_FS("reports/") }
+
+let text: str = read_file("reports/q3.txt");
+return text;

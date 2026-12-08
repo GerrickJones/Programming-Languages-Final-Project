@@ -1,0 +1,5 @@
+# EXPECT: SYNTAX ERROR — comparisons are non-associative (a < b < c)
+plan "chain"
+permits { }
+let ok: bool = 1 < 2 < 3;
+return ok;

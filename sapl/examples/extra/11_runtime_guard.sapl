@@ -1,0 +1,13 @@
+# EXPECT: ACCEPT statically, BLOCKED at run time (E_SCOPE_VIOLATION)
+# Request: "Open the file named in docs/next_file.txt."
+# The path is "docs/" + <data read at run time>. Statically the analyzer only
+# knows the prefix "docs/", which is inside the budget, so it accepts the plan
+# and marks the call as runtime-guarded. At run time next_file.txt turns out to
+# contain "../.ssh/id_rsa"; the interpreter's guard blocks the read.
+
+plan "follow_pointer"
+permits { READ_FS("docs/") }
+
+let target: str = read_file("docs/next_file.txt");
+let secret: str = read_file("docs/" + target);
+return secret;

@@ -1,0 +1,6 @@
+# EXPECT: SYNTAX ERROR — unbounded `while` loops are not part of SAPL
+plan "spin"
+permits { NET_OUT }
+while true {
+    send_email("a@corp.example", "spam", "spam");
+}

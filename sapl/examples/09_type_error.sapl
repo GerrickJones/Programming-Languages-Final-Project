@@ -1,0 +1,11 @@
+# EXPECT: REJECT  (E_TYPE_MISMATCH)
+# Request: "How many lines are in todo.txt?"
+# Problem: read_file returns str, but it is stored in an int variable, and
+#          an int is then added to a str. Effects are fine; types are not.
+
+plan "count_todo_lines"
+permits { READ_FS("todo.txt") }
+
+let lines: int = read_file("todo.txt");
+let msg: str = "lines: " + lines;
+return msg;

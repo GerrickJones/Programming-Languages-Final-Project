@@ -1,0 +1,5 @@
+# EXPECT: SYNTAX ERROR — every let needs an explicit type annotation
+plan "untyped"
+permits { READ_FS }
+let x = read_file("a.txt");
+return x;

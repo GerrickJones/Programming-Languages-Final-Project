@@ -1,0 +1,5 @@
+# EXPECT: SYNTAX ERROR — keywords cannot be used as identifiers
+plan "kw"
+permits { }
+let for: int = 3;
+return for;

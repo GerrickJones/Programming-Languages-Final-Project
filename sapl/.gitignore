@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.cache/
+scratch.sapl
+.env
+logs/
+sandbox/
+ask.py
+results/*/_work/

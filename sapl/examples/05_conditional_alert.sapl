@@ -1,0 +1,21 @@
+# EXPECT: ACCEPT
+# Request: "If more than 5 logins failed today, alert security; otherwise just log it."
+# Shows: comparison, and/or, an effect that only happens on one branch
+#        (the analyzer must still count it in the worst case).
+
+plan "failed_login_alert"
+permits { READ_DB, NET_OUT("security@corp.example") }
+
+let failures: table = run_query("SELECT user FROM logins WHERE ok = 0 AND day = CURRENT_DATE");
+let count: int = len(failures);
+let threshold: int = 5;
+
+if count > threshold and not (count > 1000) {
+    send_email("security@corp.example",
+               "Login alert",
+               "Failed logins today: " + to_str(count));
+} else {
+    log("failed logins within normal range: " + to_str(count));
+}
+
+return count;

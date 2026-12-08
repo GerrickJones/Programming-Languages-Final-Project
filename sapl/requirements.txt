@@ -1,0 +1,5 @@
+lark>=1.1,<2
+pydantic>=2.6,<3
+google-genai>=1.0
+pytest>=8
+jsonschema>=4
